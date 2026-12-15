@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>DEVOUR</title>
+    <meta name="description" content="DEVOUR — a pixel-art descent where every victory costs you a piece of yourself." />
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        cursor: none;
+      }
+      body { display: grid; place-items: center; }
+      canvas#screen {
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        background: #000;
+      }
+      canvas#screen.busy { cursor: wait; }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen" width="320" height="180" tabindex="0" aria-label="DEVOUR"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

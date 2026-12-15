@@ -1,0 +1,22 @@
+{
+  "name": "devour",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DEVOUR - nine circles. 320x180 pixel-art descent.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "bake": "node --experimental-strip-types tools/bake.ts",
+    "assets": "python tools/check_assets.py --dir assets/art --max-colours 32 --max-size 128 --no-alpha-blend --palette assets/palettes/master_64.gpl",
+    "test": "vitest run",
+    "screens": "esbuild tools/shots.ts --bundle --platform=node --format=esm --outfile=.shots/screens.mjs --log-level=warning && node .shots/screens.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

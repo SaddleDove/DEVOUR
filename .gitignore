@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.shots/
+*.log
+.tmp_*
+_run_tests.*
+_zoom.*
+_screens.log
+_vt.log
+.trae-html-share-packages/
+.screenshots/
+*.tsbuildinfo
