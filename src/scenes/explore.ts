@@ -99,6 +99,14 @@ export class ExploreScene implements Scene {
     this.updateCamera(true);
   }
 
+  /** True when a soul would stand on a shrine/sign/NPC/relief marker. */
+  private onMarker(fx: number, fy: number): boolean {
+    for (const it of this.room.spec.interactables ?? []) {
+      if (Math.hypot(it.x - fx, it.y - fy) < 2.2) return true;
+    }
+    return false;
+  }
+
   private seedCrowd(): void {
     const n = this.room.spec.crowd ?? 0;
     this.crowdRng = new Rng((this.room.spec.seed ^ hashString(this.roomId)) >>> 0);
@@ -107,11 +115,12 @@ export class ExploreScene implements Scene {
       let x = this.room.w / 2;
       let y = this.room.h / 2;
       // Rejection-sample walkable ground instead of dropping blocked souls on the room's
-      // centre tile (which could be a wall or a prop).
+      // centre tile (which could be a wall or a prop). Markers are not in blockedTiles,
+      // so exclude them here or a soul stands on top of a shrine and hides it.
       for (let attempt = 0; attempt < 40; attempt++) {
         const cx = 2 + rng.next() * (this.room.w - 4);
         const cy = 2 + rng.next() * (this.room.h - 4);
-        if (!this.room.isBlocked(Math.floor(cx), Math.floor(cy))) {
+        if (!this.room.isBlocked(Math.floor(cx), Math.floor(cy)) && !this.onMarker(cx, cy)) {
           x = cx;
           y = cy;
           break;
@@ -361,11 +370,14 @@ export class ExploreScene implements Scene {
     for (const soul of this.crowd) {
       const d = Math.hypot(soul.tx - soul.x, soul.ty - soul.y);
       if (d < 0.3 || rng.next() < 0.002) {
-        soul.tx = Math.max(1, Math.min(this.room.w - 2, soul.x + (rng.next() - 0.5) * 14));
-        soul.ty = Math.max(1, Math.min(this.room.h - 2, soul.y + (rng.next() - 0.5) * 14));
-        if (this.room.isBlocked(Math.floor(soul.tx), Math.floor(soul.ty))) {
+        const nx = Math.max(1, Math.min(this.room.w - 2, soul.x + (rng.next() - 0.5) * 14));
+        const ny = Math.max(1, Math.min(this.room.h - 2, soul.y + (rng.next() - 0.5) * 14));
+        if (this.room.isBlocked(Math.floor(nx), Math.floor(ny)) || this.onMarker(nx, ny)) {
           soul.tx = soul.x;
           soul.ty = soul.y;
+        } else {
+          soul.tx = nx;
+          soul.ty = ny;
         }
       } else {
         const nx = (soul.tx - soul.x) / d;
@@ -915,15 +927,21 @@ export class ExploreScene implements Scene {
       let y = c.y;
       if (lakeside) {
         // Water bands sit at x 0..5 and w-5..w; keep the grid strictly between them.
+        // Size the grid to the actual number of bodies: a fixed 5-column grid pushed
+        // row 9+ past y=0 on a full refusal run (~54 bodies), where the clamp stacked
+        // them on the top edge and inside the exit. More columns keep every row on
+        // dry, walkable ground and clear of the shrine/sign/exit.
         const left = 8;
         const right = this.room.w - 8;
-        const cols = 5;
+        const total = this.run.save.corpses.length;
+        const cols = Math.max(6, Math.min(10, Math.ceil(Math.sqrt(total * (right - left) / 18))));
+        const rows = Math.ceil(total / cols);
         const col = idx % cols;
         const row = Math.floor(idx / cols);
-        // Rows start where the camera opens (just above the spawn at h-4) and step
-        // upward: the old grid began on row 4, two screens away from the player.
+        const usable = this.room.h - 12; // leave the top and bottom margins clear
+        const step = rows > 1 ? usable / rows : 0;
         x = left + col * ((right - left) / (cols - 1)) + (hash(idx) - 0.5) * 1.6;
-        y = this.room.h - 8 - row * 3.2 + (hash(idx + 999) - 0.5) * 1.0;
+        y = this.room.h - 6 - row * step + (hash(idx + 999) - 0.5) * Math.min(1, step * 0.3);
       }
       // Try the ideal spot, then a small deterministic ring of offsets; every candidate
       // must stay in bounds, off walls/water, and equal parts off interactables and exits.
@@ -953,7 +971,24 @@ export class ExploreScene implements Scene {
           break;
         }
       }
-      // Even when every candidate failed, never draw outside the room.
+      // If the whole offset ring failed (a dense lake), walk a coarse deterministic
+      // grid for the first free dry tile instead of clamping onto the exit or wall.
+      if (forbidden(fx, fy)) {
+        let found = false;
+        for (let gy = 2; gy < this.room.h - 2 && !found; gy += 2) {
+          for (let gx = 2; gx < this.room.w - 2 && !found; gx += 2) {
+            const clash = out.some(
+              (m) => m.sprite === CORPSE && Math.abs(m.x - gx) < 1.2 && Math.abs(m.y - gy) < 1.2,
+            );
+            if (!clash && !forbidden(gx, gy)) {
+              fx = gx;
+              fy = gy;
+              found = true;
+            }
+          }
+        }
+      }
+      // Last resort: never draw outside the room, even on a saturated board.
       fx = Math.max(0.5, Math.min(this.room.w - 0.5, fx));
       fy = Math.max(0.5, Math.min(this.room.h - 0.5, fy));
       out.push({ sprite: CORPSE, x: fx, y: fy, shadow: 14 });
@@ -1111,8 +1146,14 @@ export class ExploreScene implements Scene {
     audio.beat(1 / 60, starve01 < 0.25 ? 1 - starve01 * 4 : 0);
 
     if (this.run.overfull) {
-      ditherRect(surface, 0, 0, surface.w, surface.h, 0.16, cold ? 54 : C.blood, lut);
-      drawText(surface, 'TOO FULL', surface.w / 2, 8, { colour: lut[cold ? 55 : 41], align: 'center' });
+      // A dark wash, not a blood field: DESIGN keeps blood as a single-pixel accent,
+      // never a full-screen colour. The warning word carries the blood accent alone.
+      ditherRect(surface, 0, 0, surface.w, surface.h, 0.1, cold ? 48 : C.ink, lut);
+      drawText(surface, 'TOO FULL', surface.w / 2, 8, {
+        colour: lut[cold ? 55 : 41],
+        align: 'center',
+        shadow: lut[C.void],
+      });
     }
   }
 

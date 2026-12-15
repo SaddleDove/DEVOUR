@@ -18,6 +18,48 @@ import { DEVOUR_SPRITES } from '../src/content/art/demons';
 import { newSave, Run, BAL } from '../src/game/state';
 import { devourQualified, endingForFinal } from '../src/scenes/ending';
 
+/**
+ * Number of endRound() ticks a battle actually takes, not ceil(enemy blood / player
+ * damage): the player must cross the grid before striking, and those approach rounds
+ * drain starve just like the killing rounds. The hunger budget used the flat estimate
+ * and called a route safe that real play put within a few points of zero.
+ */
+function battleRoundCount(bodies: Array<{ hp: number; damage: number; range: number; move: number }>): number {
+  const enemies = bodies.map((b, i) => ({
+    hp: b.hp,
+    damage: b.damage,
+    range: b.range,
+    move: b.move,
+    x: 9 - (i % 2),
+    y: 2 + Math.floor(i / 2) * 2,
+  }));
+  const player = { x: 1, y: 5 };
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number =>
+    Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  for (let round = 1; round <= 200; round++) {
+    const alive = enemies.filter((e) => e.hp > 0);
+    if (!alive.length) return round - 1;
+    alive.sort((a, b) => b.damage / b.hp - a.damage / a.hp || a.hp - b.hp);
+    const target = alive[0];
+    if (dist(player, target) <= 1) {
+      target.hp -= 12;
+    } else {
+      player.x += Math.max(-BAL.moveTiles, Math.min(BAL.moveTiles, target.x - player.x));
+      player.y += Math.max(-BAL.moveTiles, Math.min(BAL.moveTiles, target.y - player.y));
+    }
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      if (dist(e, player) > e.range) {
+        for (let s = 0; s < e.move && dist(e, player) > e.range; s++) {
+          e.x += Math.sign(player.x - e.x);
+          e.y += Math.sign(player.y - e.y);
+        }
+      }
+    }
+  }
+  return 200;
+}
+
 describe('palette', () => {
   it('matches the locked master palette exactly', () => {
     const raw = readFileSync('assets/palettes/master_64.gpl', 'utf8');
@@ -407,10 +449,11 @@ describe('bestiary and body', () => {
 
 describe('economy, reachability and layout', () => {
   it('a full-refusal run never starves on the way to Circle IX', () => {
-    // Walks every room in forward order, fights every gated encounter at the model rate
-    // (12 damage a turn, enemy blood summed), refuses every meal (refusal costs 1 starve),
-    // eats at every shrine and takes every relief. The old numbers let the route hit 0 in
-    // V-13/VI-14, which made ASCENT unreachable; this pins the fixed budget.
+    // Walks every room in forward order and fights every gated encounter on the real
+    // battle grid (approach rounds included — battle.ts drains starve every endRound),
+    // refuses every meal (refusal costs 1 starve), eats at every shrine and takes every
+    // relief. The old ceil(blood/12) estimate undercounted the approach and called a
+    // route safe that real play put near zero; this pins the true budget.
     let starve = BAL.starveMax;
     let lowest = starve;
     let lowestRoom = '';
@@ -433,15 +476,16 @@ describe('economy, reachability and layout', () => {
         for (const zone of room.encounters ?? []) {
           const enc = ENCOUNTERS[zone.encounter];
           if (!enc) continue;
-          let blood = 0;
-          let count = 0;
+          const bodies: Array<{ hp: number; damage: number; range: number; move: number }> = [];
           for (const group of enc.demons) {
             const demon = DEMON_BY_ID.get(group.id);
             if (!demon) continue;
-            blood += demon.blood * group.count;
-            count += group.count;
+            for (let i = 0; i < group.count; i++) {
+              bodies.push({ hp: demon.blood, damage: demon.damage, range: demon.range, move: demon.move });
+            }
           }
-          starve -= Math.ceil(blood / 12) * drain + count * BAL.refuseStarveCost;
+          const rounds = battleRoundCount(bodies);
+          starve -= rounds * drain + bodies.length * BAL.refuseStarveCost;
         }
         for (const it of room.interactables ?? []) {
           if (it.kind === 'shrine') starve = Math.min(BAL.starveMax, starve + BAL.shrineStarveGain);

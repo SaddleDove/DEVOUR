@@ -67,7 +67,12 @@ export class Surface {
     const { w, h, px } = sprite;
     const dx = Math.round(x);
     const dy = Math.round(y);
-    const solid = opts.solid;
+    // `solid` bypasses the sprite-index check below, so clamp it to the LUT here too.
+    // Without this an out-of-range override writes `undefined` into the framebuffer.
+    const solid =
+      opts.solid === undefined
+        ? undefined
+        : Math.max(0, Math.min(lut.length - 1, opts.solid | 0));
     const only = opts.only;
 
     for (let sy = 0; sy < h; sy++) {

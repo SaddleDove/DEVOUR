@@ -109,10 +109,14 @@ export class PauseScene implements Scene {
         // The autosave slot is shared by every lineage: only erase it when it actually
         // belongs to this run (or to an old save with no lineage id).
         const auto = readSlot(AUTOSAVE_SLOT);
+        // A corrupt slot is occupied, not empty: never erase one we cannot parse or
+        // checksum. Only a readable save with no lineage id (an old file) or a matching
+        // runId counts as this run's autosave.
         const mine =
           auto.exists &&
-          (!auto.save ||
-            !auto.save.runId ||
+          !auto.corrupt &&
+          !!auto.save &&
+          (!auto.save.runId ||
             !this.run.save.runId ||
             auto.save.runId === this.run.save.runId);
         if (!auto.exists || mine) clearSlot(AUTOSAVE_SLOT);
@@ -165,7 +169,11 @@ export class PauseScene implements Scene {
     const parts = this.run.parts();
     drawText(surface, 'WHAT YOU ARE MADE OF', 26, 76, { colour: lut[C.dust] });
     if (!parts.length) {
-      drawText(surface, 'NOTHING YET. THAT IS STILL AN OPTION.', 26, 88, { colour: lut[C.slate] });
+      // Two short lines in the left column: the old single line ran past x=196 and
+      // struck through the RESUME item in the right column.
+      wrapText('NOTHING YET. THAT IS STILL AN OPTION.', 26).forEach((line, i) => {
+        drawText(surface, line, 26, 88 + i * 10, { colour: lut[C.slate] });
+      });
     }
     parts.slice(0, 7).forEach((part, i) => {
       const y = 88 + i * 9;
@@ -206,14 +214,13 @@ export class PauseScene implements Scene {
     });
 
     if (this.toast) {
-      // The longest toast is 51 characters (382 px): one line ran off both panel edges.
-      // Wrap to 44 columns and lift the block so two lines still end above y 170.
-      const lines = wrapText(this.toast, 44);
+      // A centred 44-column toast crossed the right-hand info column (x 196+) and
+      // pushed its second line past the panel foot. The lower-left band under the
+      // organ list is empty: wrap there at 26 columns, left-aligned, so the toast
+      // never touches the ledger regardless of message length.
+      const lines = wrapText(this.toast, 26).slice(0, 2);
       lines.forEach((line, i) => {
-        drawText(surface, line, surface.w / 2, surface.h - 17 - (lines.length - 1 - i) * 10, {
-          colour: lut[C.pale],
-          align: 'center',
-        });
+        drawText(surface, line, 26, 150 + i * 10, { colour: lut[C.pale] });
       });
     }
   }

@@ -444,5 +444,3 @@ export function composePlayer(
   });
   return out;
 }
-
-export const PLAYER_EMPTY = blank(PLAYER_W, PLAYER_H);

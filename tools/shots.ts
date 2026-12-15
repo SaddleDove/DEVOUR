@@ -312,8 +312,16 @@ shotExplore('VIII-12', 'ui_explore_viii12', (run) => {
   run.save.assimilation = 3;
 });
 shotExplore('IX-2', 'ui_explore_ix2', (run) => {
-  for (let i = 0; i < 9; i++) {
-    run.save.corpses.push({ demonId: DEMON_BY_ID.size ? [...DEMON_BY_ID.keys()][i] ?? 'charon' : 'charon', room: `I-${i + 1}`, x: 16, y: 14 });
+  // A full refusal run leaves ~54 bodies. Seed that many so the screenshot proves the
+  // COCYTUS grid spreads them over the lake instead of stacking them on the exit row.
+  const keys = [...DEMON_BY_ID.keys()];
+  for (let i = 0; i < 54; i++) {
+    run.save.corpses.push({
+      demonId: keys[i % keys.length] ?? 'charon',
+      room: `I-${(i % 14) + 1}`,
+      x: 16,
+      y: 14,
+    });
   }
 });
 shotExplore('IX-3', 'ui_explore_ix3', (run) => {

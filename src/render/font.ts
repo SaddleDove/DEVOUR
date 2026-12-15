@@ -14,7 +14,6 @@ import type { Surface } from './surface';
 export const GLYPH_W = 5;
 export const GLYPH_H = 9;
 export const ADVANCE = 6;
-export const LINE_H = 10;
 
 const RAW: Record<string, string> = {
   ' ': '.....',

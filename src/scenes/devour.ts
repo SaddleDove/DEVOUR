@@ -219,6 +219,10 @@ export class DevourScene implements Scene {
     // The world stays underneath, blacked out except for a hole over the body.
     ditherRect(surface, 0, 0, surface.w, surface.h, 0.9, C.void, lut);
 
+    // The scene owns its UI palette. In Ice Hell every blood accent must freeze to ice;
+    // relying on the caller's base LUT left warm red pixels in the bite and floor marks.
+    const bloodLut: Lut = this.ctx.demon.circle === 9 ? themeLut(9) : lut;
+
     const cx = surface.w / 2;
     const cy = 80;
 
@@ -284,15 +288,20 @@ export class DevourScene implements Scene {
       });
 
       // Blood on the ground under the body, and the drips that put it there.
+      // Sparse single-pixel blood accents only (40-41): the earlier 37/38/39 flood
+      // put a red field under the body, which the art constitution forbids. These
+      // indices theme-map to ice in Circle IX and stay two isolated tones in Circle I.
       const floorY = 114;
       for (let x = cx - 34; x <= cx + 34; x++) {
         const dy = Math.round(Math.abs(Math.sin(x * 0.21)) * 3);
-        if (bayer(x, floorY + dy) < 0.45) surface.px(x, floorY + dy, lut[37]);
+        if (bayer(x, floorY + dy) < 0.18) surface.px(x, floorY + dy, bloodLut[40]);
       }
       for (let i = 0; i < 5; i++) {
         const dx = cx - 26 + i * 13;
-        const len = 3 + ((i * 7 + Math.floor(this.t * 4)) % 9);
-        for (let k = 0; k < len; k++) surface.px(dx, floorY - k, lut[38]);
+        const len = 2 + ((i * 7 + Math.floor(this.t * 4)) % 4);
+        for (let k = 0; k < len; k++) {
+          if (bayer(dx, floorY - k) < 0.4) surface.px(dx, floorY - k, bloodLut[41]);
+        }
       }
 
       drawCrawlingHands(surface, lut, this.t);
@@ -317,7 +326,7 @@ export class DevourScene implements Scene {
             const lens = Math.sin(u * Math.PI);
             const gap = 1 + Math.round(lens * 5);
             const on = fillPx(bx, filled, i, this.holdIndex);
-            const col = lut[on ? (filled >= 1 ? 41 : 39) : C.coal];
+            const col = bloodLut[on ? (filled >= 1 ? 41 : 40) : C.coal];
             surface.px(x + bx, y + mid - gap, col);
             surface.px(x + bx, y + mid + gap, col);
             if (bx % 4 === 2) {
@@ -336,7 +345,7 @@ export class DevourScene implements Scene {
         });
       } else if (this.missed > 0) {
         drawText(surface, 'IT TURNS ITS THROAT AWAY. NOTHING COMES UP.', cx, surface.h - 40, {
-          colour: lut[C.blood],
+          colour: lut[C.pale],
           align: 'center',
         });
       } else {
@@ -351,7 +360,7 @@ export class DevourScene implements Scene {
         }
         for (let i = 0; i < 72; i++) {
           const a = (i / 72) * Math.PI * 2;
-          surface.px(Math.round(cx + Math.cos(a) * 30), Math.round(cy + Math.sin(a) * 30), lut[C.blood]);
+          surface.px(Math.round(cx + Math.cos(a) * 30), Math.round(cy + Math.sin(a) * 30), lut[C.slate]);
         }
       }
       return;
@@ -430,7 +439,7 @@ export class DevourScene implements Scene {
       const revokes = part.revokes;
       revokes.forEach((revoke, i) => {
         const label = revoke.toUpperCase().replace(/_/g, ' ');
-        drawText(surface, label, cx, takeY + 14 + i * 12, { colour: lut[41], align: 'center' });
+        drawText(surface, label, cx, takeY + 14 + i * 12, { colour: lut[C.ash], align: 'center' });
       });
       drawText(surface, 'ENTER  ACCEPT', cx, surface.h - 18, {
         colour: lut[C.chalk],

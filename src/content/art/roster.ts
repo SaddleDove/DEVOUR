@@ -529,9 +529,10 @@ function makeEnthroned(o: EnthronedOpts): Sprite {
       if (a % 0.35 < 0.04) triS(spr, cx + rx - 2, 16 - ry, cx + rx + 2, 16 - ry, cx + rx, 16 - ry - 6, 2);
     }
   } else {
-    // Smoke flues curling off the furnace back.
-    strokeCurve(spr, curvePts([[cx - 12, 16], [cx - 17, 9], [cx - 12, 3], [cx - 7, 5]], 5), 4, 1.4, 2);
-    strokeCurve(spr, curvePts([[cx + 14, 19], [cx + 18, 12], [cx + 14, 6], [cx + 19, 1]], 5), 3.4, 1.2, 2);
+    // Smoke flues: one tall and curling, one broken short. Equal flues made the idol
+    // read as a mirrored front image at 1x.
+    strokeCurve(spr, curvePts([[cx - 12, 16], [cx - 18, 9], [cx - 13, 2], [cx - 8, 4]], 5), 4, 1.4, 2);
+    strokeCurve(spr, curvePts([[cx + 14, 19], [cx + 17, 13], [cx + 14, 9]], 5), 3.4, 1.2, 2);
   }
 
   // Wings folded behind a seated figure.
@@ -560,7 +561,9 @@ function makeEnthroned(o: EnthronedOpts): Sprite {
     }
   }
   if (variant === 'moloch') {
-    discS(spr, cx, 38, 15, 11, 3); // bronze belly
+    // A leaning furnace: the belly hangs to one side of the spine.
+    discS(spr, cx + 3, 38, 15, 11, 3); // bronze belly
+    discS(spr, cx - 7, 40, 6, 7, 2); // collapsed left flank
   } else {
     taper(spr, 24, 45, cx, cx, 19, 22, 3);
     discS(spr, cx, 26, 15, 5, 3);
@@ -584,22 +587,27 @@ function makeEnthroned(o: EnthronedOpts): Sprite {
     lineS(spr, cx - 3, 38, cx + 2, 46, 2);
   }
 
-  // Arms on the rests (or Moloch's extra pair).
+  // Arms on the rests (or Moloch's extra pair). Moloch's left arm hangs broken:
+  // unequal reach is the cheapest way to kill a mirrored silhouette.
   for (const side of [-1, 1]) {
-    limbS(spr, cx + side * 14, 26, cx + side * 18, 34, 5, 4, 3);
-    limbS(spr, cx + side * 18, 34, cx + side * 11, 39, 4, 3, 3);
-    discS(spr, cx + side * 10, 40, 2.6, 2.2, 3);
+    if (variant === 'moloch' && side === -1) {
+      limbS(spr, cx - 14, 26, cx - 17, 38, 4.4, 3, 3);
+      discS(spr, cx - 17, 39, 2.2, 2, 3);
+    } else {
+      limbS(spr, cx + side * 14, 26, cx + side * 18, 34, 5, 4, 3);
+      limbS(spr, cx + side * 18, 34, cx + side * 11, 39, 4, 3, 3);
+      discS(spr, cx + side * 10, 40, 2.6, 2.2, 3);
+    }
   }
   if (variant === 'moloch') {
-    for (const side of [-1, 1]) {
-      limbS(spr, cx + side * 11, 25, cx + side * 17, 19, 4, 3, 3);
-      discS(spr, cx + side * 17, 18, 2.4, 2.4, 3);
-    }
-    // furnace mouth in the belly
-    discS(spr, cx, 39, 7, 5, 0);
+    limbS(spr, cx + 11, 25, cx + 17, 19, 4, 3, 3);
+    discS(spr, cx + 17, 18, 2.4, 2.4, 3);
+    limbS(spr, cx - 10, 24, cx - 13, 21, 3, 2.2, 3); // stub, broken short
+    // Furnace mouth off-axis with the belly, teeth uneven.
+    discS(spr, cx + 4, 40, 7, 5, 0);
     for (let i = 0; i < 6; i++) {
-      const tx = cx - 5 + i * 2;
-      triS(spr, tx, 43, tx + 2, 43, tx + 1, 36 + (i % 2), 0);
+      const tx = cx - 1 + i * 2;
+      triS(spr, tx, 44, tx + 2, 44, tx + 1, 36 + ((i * 3) % 5), 0);
     }
   }
   if (variant === 'lucifer') {
@@ -645,7 +653,11 @@ function makeEnthroned(o: EnthronedOpts): Sprite {
     lineS(spr, hx + 5, 12, hx + 8, 15, 4);
     for (const side of [-1, 1]) limbS(spr, hx + side * 5, 14, hx + side * 10, 8, 3, 1.2, 3);
   } else if (variant === 'moloch') {
-    for (const dx of [-6, -3, 0, 3, 6]) triS(spr, hx + dx - 2, 13, hx + dx + 2, 13, hx + dx * 1.1, 4, 4);
+    // Uneven crown spikes: the leftmost is snapped down, the others climb to the right.
+    const spikes: Array<[number, number]> = [
+      [-6, 10], [-3, 6], [0, 4], [3, 3], [6, 1],
+    ];
+    for (const [dx, ty] of spikes) triS(spr, hx + dx - 2, 13, hx + dx + 2, 13, hx + dx * 1.1, ty, 4);
   } else {
     // Lucifer: horns on all three faces, the middle one tallest.
     for (const hd of heads) {
@@ -676,12 +688,14 @@ function makeEnthroned(o: EnthronedOpts): Sprite {
     raw(out, cx - 1, 35, E);
     raw(out, cx + 1, 34, 6);
   } else if (variant === 'moloch') {
-    // furnace fire: theme-mapped highlight, fewer pixels
+    // furnace fire: theme-mapped highlight, a short uneven flare off-centre
     for (let i = 0; i < 4; i++) {
-      raw(out, cx - 4 + i * 2, 41, E);
-      if (i % 2 === 0) raw(out, cx - 3 + i * 2, 40, E);
+      raw(out, cx + i * 2, 42 - (i % 2), E);
+      if (i % 2 === 0) raw(out, cx + 1 + i * 2, 41, E);
     }
-    for (const dx of [-6, -3, 0, 3, 6]) raw(out, hx + dx * 1.1, 4, accent);
+    for (const [dx, ty] of [[-6, 10], [-3, 6], [0, 4], [3, 3], [6, 1]] as const) {
+      raw(out, hx + dx * 1.1, ty, accent);
+    }
   } else {
     // Lucifer: crown of ice on the middle head + frozen tears
     for (let dx = -5; dx <= 5; dx += 2) raw(out, cx + 2 + dx, 8 - Math.abs(dx) * 0.4, accent);
@@ -1664,11 +1678,12 @@ function makeKingInYellow(seed: number): Sprite {
   raw(out, cx + 1, 16, VOID);
   // Pipe highlights.
   for (const [x, y] of [[cx - 4, 20], [cx - 6, 23], [cx - 8, 26], [cx - 5, 21]]) raw(out, x, y, V);
-  // Yellow mantle edges and crown.
+  // Mantle edges and crown follow the Circle theme (raw 10): gold 59 is reserved for
+  // Charon's lantern. In Circle V this maps to the abyss/violet accent, never warm gold.
   for (const [dx, y0] of [[-11, 30], [-7, 34], [-3, 30], [2, 36], [6, 32], [10, 30]] as const) {
-    raw(out, cx + dx * 0.85, y0, Y);
+    raw(out, cx + dx * 0.85, y0, E);
   }
-  for (const dx of [-4, -1.5, 1.5, 4]) raw(out, cx + dx * 1.2, 1, Y);
+  for (const dx of [-4, -1.5, 1.5, 4]) raw(out, cx + dx * 1.2, 1, E);
   return out;
 }
 
@@ -1833,40 +1848,43 @@ function makeSauron(seed: number): Sprite {
   const h = 52;
   const spr = blank(w, h);
   const cx = 21;
-  // Dark tower-like torso splitting into crown points.
-  taper(spr, 28, h - 2, cx, cx, 14, 22, 2);
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      triS(spr, cx + side * (4 + k * 4), 32 - k, cx + side * (7 + k * 4), 32 - k, cx + side * (6 + k * 4), 18 + k * 2, 2);
-    }
-  }
-  // The great eye.
-  discS(spr, cx, 20, 10, 7.5, 3);
-  ring(spr, cx, 20, 10.5, 8, 1.8, 4);
-  lineS(spr, cx - 8, 20, cx, 13, 4);
-  lineS(spr, cx, 13, cx + 8, 20, 4);
-  lineS(spr, cx - 8, 20, cx, 27, 3);
-  lineS(spr, cx, 27, cx + 8, 20, 3);
-  discS(spr, cx, 20, 2.4, 6, 0);
-  // Flame crown rising from the ring.
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI + 0.2 + (i / 8) * (Math.PI - 0.4);
-    const x0 = cx + Math.cos(a) * 10;
-    const y0 = 20 + Math.sin(a) * 7.5;
-    const x1 = cx + Math.cos(a) * (15 + (i % 3) * 2);
-    const y1 = 20 + Math.sin(a) * (13 + (i % 3) * 2);
+  // The eye sits off-axis and the tower leans away from it: a centred, mirrored eye
+  // read as a symmetric front portrait, which the art rules forbid. Nothing here is
+  // drawn on both sides of a single axis.
+  const ex = cx + 2;
+  taper(spr, 28, h - 2, cx + 1, cx - 2, 14, 22, 2);
+  // Uneven crown points: three on one side, two on the other, at different heights.
+  const spikes: Array<[number, number, number]> = [
+    [12, 34, 16], [17, 30, 15], [25, 32, 13], [30, 28, 17], [34, 33, 14],
+  ];
+  for (const [sx, sy, ty] of spikes) triS(spr, sx - 3, sy, sx + 3, sy, sx + 1, ty, 2);
+  // The great eye, high and to the right.
+  discS(spr, ex, 19, 10, 7.5, 3);
+  ring(spr, ex, 19, 10.5, 8, 1.8, 4);
+  lineS(spr, ex - 8, 19, ex, 12, 4);
+  lineS(spr, ex, 12, ex + 8, 19, 4);
+  lineS(spr, ex - 8, 19, ex - 1, 26, 3);
+  lineS(spr, ex + 1, 26, ex + 8, 19, 3);
+  discS(spr, ex + 1, 19, 2.4, 6, 0);
+  // Flame crown only over the upper arc, with uneven lengths — not a full halo.
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI + 0.45 + (i / 6) * (Math.PI - 0.9);
+    const x0 = ex + Math.cos(a) * 10;
+    const y0 = 19 + Math.sin(a) * 7.5;
+    const x1 = ex + Math.cos(a) * (14 + (i % 4) * 2);
+    const y1 = 19 + Math.sin(a) * (12 + (i % 3) * 3);
     triS(spr, x0 - 2, y0 + 1, x0 + 2, y0 + 1, x1, y1, 3);
   }
-  // Black rain / smoke columns.
-  for (let i = 0; i < 5; i++) {
-    lineS(spr, 4 + i * 8.5, h - 6, 4 + i * 8.5 + (i % 2 ? 2 : -2), 36 + (i % 2) * 4, 1);
+  // Black rain / smoke columns, uneven spacing and tilt.
+  for (const [rx, ry, tilt] of [[4, 36, -2], [11, 40, 2], [20, 37, -1], [29, 41, 2], [37, 38, -2]]) {
+    lineS(spr, rx, h - 6, rx + tilt, ry, 1);
   }
   const out = finish(spr, seed);
-  for (let y = 16; y <= 24; y++) raw(out, cx, y, y % 3 === 0 ? W : E);
-  raw(out, cx - 1, 20, E);
-  raw(out, cx + 1, 20, E);
-  raw(out, cx - 3, 19, E);
-  raw(out, cx + 3, 21, E);
+  for (let y = 15; y <= 23; y++) raw(out, ex + (y % 2), y, y % 3 === 0 ? W : E);
+  raw(out, ex, 19, E);
+  raw(out, ex + 2, 19, E);
+  raw(out, ex - 3, 18, E);
+  raw(out, ex + 3, 21, E);
   return out;
 }
 
@@ -2400,8 +2418,9 @@ function makeThreeFaces(seed: number): Sprite {
   raw(out, cx + 14, 24, VOID);
   // Red face.
   for (const [x, y] of [[cx - 16, 15], [cx - 13, 14], [cx - 17, 20], [cx - 12, 21]]) raw(out, x, y, R);
-  // Face between red and yellow.
-  for (const [x, y] of [[cx, 10], [cx + 3, 10], [cx - 2, 16], [cx + 4, 17], [cx + 1, 9]]) raw(out, x, y, Y);
+  // Face between red and the third hue: ice 55 so the bestiary's base LUT never shows
+  // a warm gold 59 here; Circle IX's cold remap leaves ice as ice.
+  for (const [x, y] of [[cx, 10], [cx + 3, 10], [cx - 2, 16], [cx + 4, 17], [cx + 1, 9]]) raw(out, x, y, I);
   // Mirror glints.
   raw(out, cx + 17, 15, V);
   raw(out, cx + 17, 16, W);

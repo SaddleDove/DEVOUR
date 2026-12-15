@@ -65,18 +65,23 @@ export function drawHud(surface: Surface, lut: Lut, run: Run, frame: number): vo
 
   // Circle V SAN is the only meter that gets a label: it has no blood-line analogue and
   // it is the Circle's whole rule. Read as length, not a number, like everything else.
-  // It sits under the third cavity row, not above it: at (92,8) it sat two pixels off the
-  // room name and the two lines fused into a single block of type.
+  // It sits below the stomach row (y30-46, up to eight cavities) AND below the room's
+  // two-line caption (y54/y64): y31 was painted over by cavities, y54 struck through
+  // the caption for the first 3.6 seconds of every room.
   if (run.save.circle === 5) {
-    drawText(surface, 'SAN', 98, 31, { colour: lut[30], tracking: 1 });
-    const sx = 112;
-    const sw = 36;
+    drawText(surface, 'SAN', 40, 76, {
+      colour: lut[30],
+      tracking: 1,
+      shadow: lut[C.void],
+    });
+    const sx = 64;
+    const sw = 46;
     const san = Math.max(0, Math.min(1, run.save.san / BAL.sanMax));
-    surface.hline(sx, 35, sw, lut[24]);
+    surface.hline(sx, 80, sw, lut[24]);
     const sf = Math.round(sw * san);
     if (sf > 0) {
-      surface.hline(sx, 35, sf, lut[san < 0.34 ? 52 : 31]);
-      surface.hline(sx, 36, Math.max(0, sf - 1), lut[san < 0.34 ? 51 : 29]);
+      surface.hline(sx, 80, sf, lut[san < 0.34 ? 52 : 31]);
+      surface.hline(sx, 81, Math.max(0, sf - 1), lut[san < 0.34 ? 51 : 29]);
     }
   }
 

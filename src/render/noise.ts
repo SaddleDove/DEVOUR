@@ -38,13 +38,6 @@ export function noise2(
   return top + (bot - top) * ty;
 }
 
-/** Two octaves, both tileable on the same period. */
-export function fbm2(x: number, y: number, period: number, seed: number): number {
-  const a = noise2(x, y, period, seed);
-  const b = noise2(x * 2, y * 2, period * 2, seed + 91);
-  return a * 0.68 + b * 0.32;
-}
-
 export function rand2(x: number, y: number, seed: number): number {
   return hash2(x, y, seed);
 }

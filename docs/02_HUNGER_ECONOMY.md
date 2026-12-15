@@ -107,7 +107,7 @@ there is no generic game-over card.
 | Devours per playthrough | 22–26 |
 | Circles completed at zero devours | Possible, brutal; ASCENT remains eligible (`assimilation ≤ 1`), DEVOUR locked |
 | Circle V SAN cost of all marked rooms | 85 total (room costs 5/5/5/10/10/10/15/10/15) plus optional mythos signs (10 each); SHAGGOTH is a choice, not forced |
-| Zero-devour starvation route | Lowest point ≥ 33 STARVE at VI-14 under the test model (12 dmg/turn, every gated encounter, every refusal, all shrines/reliefs); covered by `tests/invariants.test.ts` |
+| Zero-devour starvation route | Lowest point ≈ 5.80 STARVE at VII-7 on the real battle grid (approach rounds included; 12 dmg/turn, every gated encounter, every refusal, all shrines/reliefs); covered by `tests/invariants.test.ts`. The old `ceil(blood/12)` estimate reported ≥ 33 at VI-14 and hid how close the route runs to zero. |
 | Circle IX | 3 rooms, zero encounters: no forced devour; only walking drain (0.05/tile) |
 | Parts surrendered or vomited (typical run) | 2–4 |
 

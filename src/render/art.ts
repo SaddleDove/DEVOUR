@@ -70,28 +70,6 @@ export function blank(w: number, h: number): Sprite {
   return { w, h, px: new Uint8Array(w * h) };
 }
 
-/**
- * Two pale points at the same height on a dark mass is the single strongest "mascot"
- * signal a sprite can carry: it is a pair of eyes on a toy. This dims the right-hand
- * point of any pair that sits close together on one row, so the face reads as one
- * caught reflection instead of two headlights. Used on the bestiary, not on the player.
- */
-export function oneEye(spr: Sprite, gap = 7): Sprite {
-  const out = clone(spr);
-  for (let y = 0; y < out.h; y++) {
-    let last = -99;
-    for (let x = 0; x < out.w; x++) {
-      const i = y * out.w + x;
-      // A pale pixel, not "exactly palette slot 63". The old test only matched pure
-      // white, which no sprite in the bestiary contains, so this pass never ran.
-      if (out.px[i] < 9) continue;
-      if (x - last <= gap) out.px[i] = 4;
-      last = x;
-    }
-  }
-  return out;
-}
-
 /** Draw `src` onto `dst` at (x, y). Later layers cover earlier ones. */
 export function stamp(dst: Sprite, src: Sprite, x: number, y: number, flipX = false): Sprite {
   for (let sy = 0; sy < src.h; sy++) {
@@ -178,28 +156,6 @@ export function rimLight(spr: Sprite, tone: number): Sprite {
       if ((leftOpen && !rightOpen) || (topOpen && !bottomOpen)) {
         out.px[y * spr.w + x] = tone + 1;
       }
-    }
-  }
-  return out;
-}
-
-/**
- * Engraving hatch: a diagonal cut of one tone down through the interior of a shape,
- * and a rarer one-tone lift beside it. `form` only ever touches the contour, so a large
- * flat mass stays flat; this is what puts burin marks inside it. Accents (58+) and
- * anything already pale are left alone so eyes and teeth do not get striped.
- */
-export function hatch(spr: Sprite, spacing = 4): Sprite {
-  const out = clone(spr);
-  for (let y = 0; y < spr.h; y++) {
-    for (let x = 0; x < spr.w; x++) {
-      const i = y * spr.w + x;
-      const v = out.px[i];
-      if (!v) continue;
-      const c = v - 1;
-      if (c > 4) continue;
-      if ((x + y) % spacing === 0) out.px[i] = Math.max(1, c - 1) + 1;
-      else if ((x - y + 4000) % (spacing * 4) === 0) out.px[i] = Math.min(6, c + 1) + 1;
     }
   }
   return out;

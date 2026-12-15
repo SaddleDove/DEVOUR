@@ -171,7 +171,8 @@ export class EndingScene implements Scene {
       ['SELF', `${this.run.save.counters.self}    DEBT ${this.run.save.counters.debt}`],
     ];
     statRows.forEach(([label, value], i) => {
-      const y = 114 + i * 10;
+      // 9px pitch: at 10 the SELF/DEBT row's glyphs ran into the first chorus line at 150.
+      const y = 114 + i * 9;
       drawText(surface, label, cx - 60, y, { colour: lut[C.slate], shadow: lut[C.void] });
       drawText(surface, value, cx - 8, y, {
         colour: lut[i === 0 ? C.chalk : C.ash],

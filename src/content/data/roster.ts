@@ -1166,8 +1166,3 @@ export const ROSTER: RosterDemon[] = [
     observation: ['It is half eaten, and the bite marks match yours.', 'It lifts a hand with the same missing finger.', 'It steps out of the ice. The lake makes room for it.'],
   },
 ];
-
-/** Small sanity helper used by tests: how many of the 64 have bodies that can fight. */
-export function rosterCombatants(): RosterDemon[] {
-  return ROSTER.filter((d) => d.parts.length > 0);
-}
